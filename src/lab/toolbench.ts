@@ -152,7 +152,7 @@ const hostView = (model: Model, h: H): Html => {
   )
 }
 
-const mapRowView = (model: Model, story: Html, h: H): Html => {
+const mapRowView = (model: Model, h: H): Html => {
   const belt = beltOf(model)
   // The heading belongs to whatever the canvas is drawing. With an example
   // picked that is somebody else's server, read off its own page, and no
@@ -161,7 +161,6 @@ const mapRowView = (model: Model, story: Html, h: H): Html => {
   return h.div(
     [h.Class('tb-maprow')],
     [
-      story,
       h.div(
         [h.Class('tb-mapcol')],
         [
@@ -434,11 +433,12 @@ const drawerView = (model: Model, h: H): Html =>
 // THE BENCH
 
 export type BenchParts = Readonly<{
-  story: Html
   controls: Html
+  tryThis: Html
   material: ReadonlyArray<Html>
   result: Html
   happened: Html
+  notice: Html
   stays: Html
 }>
 
@@ -446,8 +446,11 @@ export const toolbenchView = (model: Model, parts: BenchParts, h: H): Html =>
   h.section(
     [h.Class('toolbench'), h.AriaLabel('Toolbench')],
     [
-      mapRowView(model, parts.story, h),
-      h.div([h.Class('tb-controls')], [parts.controls, hostView(model, h)]),
+      mapRowView(model, h),
+      h.div(
+        [h.Class('tb-controls')],
+        [parts.controls, hostView(model, h), parts.tryThis],
+      ),
       model.canvasFull ? h.empty : drawerView(model, h),
       h.div(
         [h.Class('tb-main')],
@@ -482,6 +485,7 @@ export const toolbenchView = (model: Model, parts: BenchParts, h: H): Html =>
               pendingView(model, h),
               parts.result,
               parts.happened,
+              parts.notice,
               stepLabel('4', 'Stays changed', 'after the call is over', h),
               parts.stays,
             ],

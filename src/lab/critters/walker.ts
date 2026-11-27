@@ -581,14 +581,19 @@ export const startMenagerie = (root: Document = document): void => {
     strip.appendChild(element('b', '', 'Out in the world, this step'))
     const row = element('div', 'crit-strip-row')
     tiles.forEach(tile => {
-      const target = tile.dataset['exTarget'] ?? ''
+      const target = tile.dataset['exId'] ?? ''
       const kind = [...tile.classList].find(name => name.startsWith('kind-'))
+      // Clicking a mini clicks its tile, so it inherits the tile's toggle:
+      // on the server already drawn it undraws. Carry the tile's picked
+      // state over, or the mini would do that with nothing to show for it.
+      const isPicked = tile.classList.contains('picked')
       const mini = element(
         'button',
-        `crit-mini ${kind ?? ''}${target === mine ? ' is-me' : ''}`,
+        `crit-mini ${kind ?? ''}${target === mine ? ' is-me' : ''}${isPicked ? ' picked' : ''}`,
       )
       mini.type = 'button'
-      mini.dataset['exTarget'] = target
+      mini.setAttribute('aria-pressed', isPicked ? 'true' : 'false')
+      mini.dataset['exPick'] = target
       mini.appendChild(
         element(
           'span',
@@ -618,18 +623,14 @@ export const startMenagerie = (root: Document = document): void => {
       ?.classList.add('is-critter-own')
   }
 
-  // Tiles and strip buttons scroll to their example card and flash it.
-  const showExample = (target: string) => {
-    const card_ = root.getElementById(target)
-    if (card_ === null) return
-    card_.scrollIntoView({
-      behavior: prefersStill() ? 'auto' : 'smooth',
-      block: 'center',
-    })
-    card_.classList.remove('ex-flash')
-    void card_.getBoundingClientRect()
-    card_.classList.add('ex-flash')
-    window.setTimeout(() => card_.classList.remove('ex-flash'), 1800)
+  // A critter's strip names the same servers as the step's tile row. It
+  // draws one by clicking that tile, so the pick goes through the same
+  // handler as a tap on the tile itself rather than a second path into the
+  // model.
+  const pickExample = (target: string) => {
+    root
+      .querySelector<HTMLElement>(`.ex-row .ex-tile[data-ex-id="${target}"]`)
+      ?.click()
   }
 
   const card = (walker: Walker): HTMLElement => {
@@ -759,10 +760,10 @@ export const startMenagerie = (root: Document = document): void => {
   })
   root.addEventListener('click', event => {
     if (!(event.target instanceof Element)) return
-    const example = event.target.closest<HTMLElement>('[data-ex-target]')
+    const example = event.target.closest<HTMLElement>('[data-ex-pick]')
     if (example !== null) {
       if (example.closest('.crit-pop') !== null) closeCard(false)
-      showExample(example.dataset['exTarget'] ?? '')
+      pickExample(example.dataset['exPick'] ?? '')
       return
     }
     if (event.target.closest('[data-critter-toggle]') === null) return
