@@ -912,9 +912,17 @@ describe('out in the world', () => {
       expect(text('What Firecrawl MCP says it does')).toExist(),
       expect(text('What the Fetch server hands the AI')).not.toExist(),
       expect(text(/its tools\/list answer, drawn as a workshop/)).not.toExist(),
+      // The way back is in the canvas's own label now, not only at the
+      // bottom of the rail a screen below it.
+      expect(
+        role('button', { name: /^Back to the Fetch server\. Stops drawing Firecrawl MCP\b/ }),
+      ).toExist(),
       click(role('button', { name: 'Back to this step’s server' })),
       expect(role('group', { name: 'The workshop of the Fetch server' })).toExist(),
       expect(text('What the Fetch server hands the AI')).toExist(),
+      expect(
+        role('button', { name: /^Back to the Fetch server\. Stops drawing Firecrawl MCP\b/ }),
+      ).not.toExist(),
     )
   })
 

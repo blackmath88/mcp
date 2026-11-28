@@ -1,10 +1,18 @@
 # Proposal — bench UI: quieter banner, readable canvas, clearer specimen mapping
 
-**Status: items 1, 2 and 3 are built; 4, 5 and 6 are not.** The owner picked
-"1, then 2+3" on 2026-11-27 and those landed in the working tree (uncommitted).
-See `docs/HANDOFF.md` for what was actually done and what the numbers came out
-at. The text below is the proposal as written, kept as the record of its
-moment. Written from the
+**Status: all six are built.** The owner picked "1, then 2+3" on 2026-11-27;
+those landed as `1c28ec8` on `lab/bench-ui`. "Yes go and do the rest" followed
+on 2026-11-28 and 4, 5 and 6 landed in a second commit on the same branch.
+Two of them were not built as written, and the differences matter: **4** is a
+tint on the existing label row and canvas frame plus an inline way back, not
+the separate "Viewing: …" bar proposed below, because a new row would have
+pushed the drawing down at the exact moment of the remap — the opposite of
+what 1 and 2 were for. **6** keeps the strip's caption and trims the rail's
+note, the reverse of what this document recommends: that recommendation was
+written before 3 made the strip the picker, and the instruction belongs beside
+the control that carries it. See `docs/HANDOFF.md` for what was actually done
+and what the numbers came out at. The text below is the proposal as written,
+kept as the record of its moment. Written from the
 running dev server, station 09 `code-mode`. Your screenshot shows the rail *beside*
 the drawing, so your window is **≥ 1500 px**; I measured at **1512 × 950**. The scale
 numbers below move with width.

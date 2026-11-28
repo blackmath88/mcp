@@ -623,6 +623,36 @@ const railStationView = (
 export const pickedEntryHere = (model: Model): Option.Option<Entry> =>
   Option.filter(pickedEntry(model), entry => entry.station === model.station)
 
+// Picking a specimen redraws the whole building, and a redrawn building
+// looks like the same page. The canvas label carries the way back, in the
+// row that already names what is drawn: no new row, so the drawing does not
+// move down at the moment it is swapped. The tint on the label and on the
+// canvas frame (.tb-mapcol.viewing) says the same thing without words.
+//
+// The accessible name opens with the visible text and then says what the
+// click actually does. It has to open with it: WCAG 2.5.3 wants the visible
+// label inside the accessible name, or someone driving the page by voice
+// can read the button and still not be able to say its name.
+export const viewingBackView = (
+  entry: Entry,
+  station: Station,
+  h: H,
+): Html =>
+  h.button(
+    [
+      h.Type('button'),
+      h.Class('pop-btn plain tb-viewing-back'),
+      h.AriaLabel(
+        `Back to the ${serverNames[station]}. Stops drawing ${entry.name} and puts this step's own server back.`,
+      ),
+      h.OnClick(Message.ClearedExample()),
+    ],
+    [
+      h.span([h.Class('x'), h.AriaHidden(true)], ['\u00d7']),
+      `Back to the ${serverNames[station]}`,
+    ],
+  )
+
 export const exampleMapOf = (
   entry: Entry,
   openModule: Option.Option<string> = Option.none(),
@@ -700,7 +730,10 @@ export const moduleNoteOf = (
 
 // This step's real servers, under the drawing they redraw: the full cards,
 // with evidence and notes. The colour tiles above the drawing are the
-// picker; these are the reference.
+// picker; these are the reference. Which is why the note under the eyebrow
+// no longer says "pick one and the drawing becomes that server" — the tile
+// strip says that, directly above the drawing it is talking about, and the
+// instruction belongs beside the control that carries it.
 export const exampleRailView = (model: Model, h: H): Html =>
   Array.match(entriesFor(model.station), {
     onEmpty: () => h.empty,
@@ -712,7 +745,7 @@ export const exampleRailView = (model: Model, h: H): Html =>
           h.p(
             [h.Class('tb-note')],
             [
-              'Real servers like this step. Pick one and the drawing becomes that server, as its own page describes it.',
+              'The same servers in full: who made them, what they say they do, and what that rests on. A card draws its server too.',
             ],
           ),
           ...Array.map(found, entry =>

@@ -2344,6 +2344,41 @@ textarea.console-text {
 .tb-mapcol {
   min-width: 0;
 }
+/* While somebody else's server is on the drawing, the column carries that
+   specimen's kind colour in --kc, and both the label row and the canvas
+   frame take it. The remap already changes the heading, the lit slots and
+   the footer, but all of that still looks like the same page; a tinted
+   frame does not.
+   It has to be nearly free in height, because the work this follows was
+   about giving that height to the drawing. So the padding is cancelled by
+   an equal negative margin - the row keeps the 8px gap it had and the tint
+   bleeds past the text instead of adding to the column - and what is left
+   is the back button's 24px minimum target against the 20px counter.
+   Measured on step 09 at 1512: canvas top 438 unpicked, 441 picked. */
+.tb-mapcol.viewing > .tb-label {
+  padding: 3px 6px 3px 9px;
+  margin: -3px 0 5px -9px;
+  border-left: 3px solid var(--kc, var(--pri));
+  border-radius: 0 7px 7px 0;
+  background: color-mix(in srgb, var(--kc, var(--pri)) 10%, transparent);
+}
+.tb-mapcol.viewing .ws-scroll {
+  border-color: color-mix(in srgb, var(--kc, var(--pri)) 55%, var(--bd));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--kc, var(--pri)) 12%, transparent);
+}
+/* Two classes deep on purpose: .pop-btn's own padding is declared further
+   down the sheet and would otherwise win, which made the button 30px and
+   the row 10px taller than the one it replaces. */
+.tb-label > .tb-viewing-back {
+  margin-left: auto;
+  align-self: center;
+  padding: 3px 10px;
+  font-size: 12px;
+}
+.tb-viewing-back .x {
+  margin-right: 4px;
+  font-weight: 600;
+}
 
 /* This step's real servers, under the drawing they redraw — at every width.
    The rail used to sit beside the drawing from 1500px up, which spent the
@@ -2579,6 +2614,38 @@ textarea.console-text {
   stroke: var(--bd);
   stroke-width: 1.5;
   stroke-dasharray: 4 4;
+}
+/* Picking a specimen redraws the whole building at once. Fading the slots
+   and the neighbours between lit and dark over a quarter second makes the
+   swap read as a comparison - Compute and Sequence going out while Act
+   comes up - instead of a page change. The slot groups are keyed by module
+   id, so Foldkit patches the same nodes and the transition has something to
+   run on.
+   This is every canvas, not only the bench remap: the atlas, the library
+   stage and a pasted list fade the same way, and so does a call lighting
+   its slot. stroke-width is left out on purpose - .ws-slot.working animates
+   it on a loop, and selection and keyboard focus are drawn with it, so both
+   of those stay instant. */
+.ws-slot-box,
+.ws-slot .ws-ico,
+.ws-slot .ws-name,
+.ws-nb circle,
+.ws-nb .ws-ico,
+.ws-nb .ws-name {
+  transition:
+    fill 250ms ease,
+    stroke 250ms ease,
+    opacity 250ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-slot-box,
+  .ws-slot .ws-ico,
+  .ws-slot .ws-name,
+  .ws-nb circle,
+  .ws-nb .ws-ico,
+  .ws-nb .ws-name {
+    transition: none;
+  }
 }
 .ws-name {
   font: 500 12px var(--sans);
@@ -3046,6 +3113,24 @@ button.ws-chip {
 .ws-notes {
   padding: 8px 12px;
   font-size: 12.5px;
+}
+/* Closed, the count straddles the canvas frame's bottom edge as a pill, so
+   the most honest line on the page sits on the drawing it qualifies rather
+   than below the chips. Open, the negative margin goes and the list drops
+   into the flow with the whole column to use. .landing-art still hides the
+   whole thing, as it did when this lived at the end of the section. */
+.mcpmap > .ws-notes {
+  max-width: 100%;
+}
+.mcpmap > .ws-notes:not([open]) {
+  align-self: flex-start;
+  margin: -14px 0 0 16px;
+  padding: 3px 12px 3px 9px;
+  border: 1px solid color-mix(in srgb, var(--amber) 40%, var(--bd));
+  border-left: 3px solid var(--amber);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--amber) 9%, var(--bg));
+  box-shadow: var(--lift);
 }
 
 /* Bend, reset and host on one row */
@@ -3643,9 +3728,31 @@ button.ws-chip {
 .lib-mini:hover {
   border-color: color-mix(in srgb, var(--pri) 55%, var(--bd));
 }
+/* A thin border was too quiet for "this card is what the whole drawing is
+   showing". The ring matches the one the colour tiles take, and the unpicked
+   cards step back the same way the unpicked tiles do. */
 .lib-mini.picked {
   border-color: var(--pri);
-  box-shadow: 0 0 0 2px var(--prisub);
+  box-shadow:
+    0 0 0 3px var(--prisub),
+    var(--lift);
+}
+.lib-mini.picked .lib-kind {
+  background: var(--kc, var(--fg2));
+  color: var(--bg);
+}
+.tb-rail:has(.lib-mini.picked) .lib-mini:not(.picked),
+.lib-minis:has(.lib-mini.picked) .lib-mini:not(.picked) {
+  opacity: 0.62;
+}
+/* :focus-visible as well as :hover. A dimmed card is still a button, and a
+   keyboard user tabbing the rail would otherwise be reading secondary text
+   at 0.62 on the control they are standing on. */
+.tb-rail:has(.lib-mini.picked) .lib-mini:not(.picked):hover,
+.tb-rail:has(.lib-mini.picked) .lib-mini:not(.picked):focus-visible,
+.lib-minis:has(.lib-mini.picked) .lib-mini:not(.picked):hover,
+.lib-minis:has(.lib-mini.picked) .lib-mini:not(.picked):focus-visible {
+  opacity: 1;
 }
 .lib-mini-name {
   display: flex;
