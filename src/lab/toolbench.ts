@@ -20,8 +20,10 @@ import {
   exampleDetailView,
   exampleMapOf,
   exampleRailView,
+  kindOf,
   moduleNoteOf,
   pickedEntryHere,
+  viewingBackView,
 } from './library.ts'
 import { mcpMapView, serverMap } from './mcpmap.ts'
 import { Message } from './message.ts'
@@ -103,13 +105,24 @@ const rawFor = (
 
 // PARTS
 
-const stepLabel = (n: string, title: string, note: string, h: H): Html =>
+// The number, what this part of the bench is, and what it is drawn from.
+// `extra` is for a control that belongs to this step rather than to the
+// page — today only the way back out of a picked specimen, which goes here
+// so that showing it costs the drawing no vertical room.
+const stepLabel = (
+  n: string,
+  title: string,
+  note: string,
+  h: H,
+  extra: Html = h.empty,
+): Html =>
   h.div(
     [h.Class('tb-label')],
     [
       h.span([h.Class('tb-n'), h.AriaHidden(true)], [n]),
       h.b([], [title]),
       h.span([h.Class('tb-note')], [note]),
+      extra,
     ],
   )
 
@@ -152,18 +165,25 @@ const hostView = (model: Model, h: H): Html => {
   )
 }
 
-const mapRowView = (model: Model, story: Html, h: H): Html => {
+const mapRowView = (model: Model, h: H): Html => {
   const belt = beltOf(model)
   // The heading belongs to whatever the canvas is drawing. With an example
   // picked that is somebody else's server, read off its own page, and no
   // tools/list answer was ever asked for.
   const picked = pickedEntryHere(model)
+  // The kind's colour, carried on the column, tints both the label and the
+  // canvas frame while somebody else's server is on the drawing. One class
+  // rather than four :has() selectors, and --kc is the same variable the
+  // tile that picked it is painted in.
+  const viewing = Option.match(picked, {
+    onNone: () => '',
+    onSome: entry => ` viewing kind-${kindOf(entry)}`,
+  })
   return h.div(
     [h.Class('tb-maprow')],
     [
-      story,
       h.div(
-        [h.Class('tb-mapcol')],
+        [h.Class(`tb-mapcol${viewing}`)],
         [
           stepLabel(
             '1',
@@ -176,10 +196,17 @@ const mapRowView = (model: Model, story: Html, h: H): Html => {
                 belt.source === 'server'
                   ? 'its tools/list answer, drawn as a workshop · click a slot or a tool to look behind it'
                   : 'the lab’s catalogue, drawn as a workshop · click a slot or a tool to look behind it',
+              // Shorter than it was, to leave the row width for the way
+              // back: "as its own page describes it, drawn as the same
+              // workshop" said the provenance twice in one sentence.
               onSome: () =>
-                'as its own page describes it, drawn as the same workshop · click a lit slot for what it does there',
+                'from its own page, not from a tools/list answer · click a lit slot for what it does there',
             }),
             h,
+            Option.match(picked, {
+              onNone: () => h.empty,
+              onSome: entry => viewingBackView(entry, model.station, h),
+            }),
           ),
           Option.match(picked, {
             onNone: () =>
@@ -434,11 +461,12 @@ const drawerView = (model: Model, h: H): Html =>
 // THE BENCH
 
 export type BenchParts = Readonly<{
-  story: Html
   controls: Html
+  tryThis: Html
   material: ReadonlyArray<Html>
   result: Html
   happened: Html
+  notice: Html
   stays: Html
 }>
 
@@ -446,8 +474,11 @@ export const toolbenchView = (model: Model, parts: BenchParts, h: H): Html =>
   h.section(
     [h.Class('toolbench'), h.AriaLabel('Toolbench')],
     [
-      mapRowView(model, parts.story, h),
-      h.div([h.Class('tb-controls')], [parts.controls, hostView(model, h)]),
+      mapRowView(model, h),
+      h.div(
+        [h.Class('tb-controls')],
+        [parts.controls, hostView(model, h), parts.tryThis],
+      ),
       model.canvasFull ? h.empty : drawerView(model, h),
       h.div(
         [h.Class('tb-main')],
@@ -482,6 +513,7 @@ export const toolbenchView = (model: Model, parts: BenchParts, h: H): Html =>
               pendingView(model, h),
               parts.result,
               parts.happened,
+              parts.notice,
               stepLabel('4', 'Stays changed', 'after the call is over', h),
               parts.stays,
             ],

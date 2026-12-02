@@ -2125,77 +2125,66 @@ textarea.console-text {
   color: var(--fg);
   font-size: 13.5px;
 }
-/* Story card on each bench */
-.workbench > .story-card {
-  margin-top: 22px;
-}
-.story-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--ink);
-  color: var(--bg);
-}
-.story-top {
+/* Where you are on the route, and the way on: in the titlebar, so it stays
+   in view while the bench scrolls under it. This used to be a dark block
+   above the drawing, which pushed the drawing below the fold. */
+.story-nav {
+  margin-left: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 14px;
+  gap: 6px 10px;
+}
+.story-nav + .simtag {
+  margin-left: 0;
 }
 .story-step {
   font: 600 11px var(--mono);
   letter-spacing: 0.04em;
-  opacity: 0.8;
+  color: var(--fg2);
 }
-.story-dots {
-  display: flex;
-  gap: 4px;
+/* On a phone the crumb right above already says which step this is, so the
+   counter goes. Dropping the auto margin lets the buttons sit against the
+   crumb and wrap with it instead of being pushed out as a right-aligned
+   orphan; at 375px they do wrap to their own line. The titlebar is not
+   sticky at that width — it scrolls away with the page — so the extra line
+   costs only the first view. */
+@media (max-width: 700px) {
+  .story-step {
+    display: none;
+  }
+  .story-nav {
+    margin-left: 0;
+  }
 }
-.story-dots .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--bg) 25%, transparent);
+
+/* Try this: one line under the bend controls it names. */
+.tb-tryline {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--fg2);
 }
-.story-dots .dot.done {
-  background: color-mix(in srgb, var(--bg) 60%, transparent);
-}
-.story-dots .dot.now {
-  background: #34d399;
-  width: 18px;
-}
-.story-nav {
-  margin-left: auto;
-  display: flex;
-  gap: 6px;
-}
-.story-card .btn.ghost {
-  color: var(--bg);
-  border-color: color-mix(in srgb, var(--bg) 35%, transparent);
-  background: transparent;
-}
-.story-card .btn:not(.ghost) {
-  background: var(--bg);
+.tb-tryline b {
   color: var(--fg);
 }
-.story-idea {
-  font-size: 17px;
-  line-height: 24px;
+
+/* What to notice: in the tray, and only once there is a run to notice it
+   on. */
+.tb-notice {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--bd);
+  font-size: 13px;
+  line-height: 19px;
+}
+.tb-notice summary {
   font-weight: 600;
-  letter-spacing: -0.01em;
+  cursor: pointer;
 }
-.story-do {
-  font-size: 13.5px;
-  line-height: 20px;
-  color: color-mix(in srgb, var(--bg) 85%, transparent);
-}
-.story-do b {
-  color: #6ee7b7;
-}
-.story-do .fold summary {
-  color: color-mix(in srgb, var(--bg) 70%, transparent);
+.tb-notice p {
+  margin: 6px 0 0;
 }
 
 /* Belt */
@@ -2346,7 +2335,7 @@ textarea.console-text {
   }
 }
 
-/* The map row on a bench: the story on top, the map under it. */
+/* The map row on a bench: the drawing, then the servers that redraw it. */
 .tb-maprow {
   display: flex;
   flex-direction: column;
@@ -2355,45 +2344,69 @@ textarea.console-text {
 .tb-mapcol {
   min-width: 0;
 }
+/* While somebody else's server is on the drawing, the column carries that
+   specimen's kind colour in --kc, and both the label row and the canvas
+   frame take it. The remap already changes the heading, the lit slots and
+   the footer, but all of that still looks like the same page; a tinted
+   frame does not.
+   It has to be nearly free in height, because the work this follows was
+   about giving that height to the drawing. So the padding is cancelled by
+   an equal negative margin - the row keeps the 8px gap it had and the tint
+   bleeds past the text instead of adding to the column - and what is left
+   is the back button's 24px minimum target against the 20px counter.
+   Measured on step 09 at 1512: canvas top 438 unpicked, 441 picked. */
+.tb-mapcol.viewing > .tb-label {
+  padding: 3px 6px 3px 9px;
+  margin: -3px 0 5px -9px;
+  border-left: 3px solid var(--kc, var(--pri));
+  border-radius: 0 7px 7px 0;
+  background: color-mix(in srgb, var(--kc, var(--pri)) 10%, transparent);
+}
+.tb-mapcol.viewing .ws-scroll {
+  border-color: color-mix(in srgb, var(--kc, var(--pri)) 55%, var(--bd));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--kc, var(--pri)) 12%, transparent);
+}
+/* Two classes deep on purpose: .pop-btn's own padding is declared further
+   down the sheet and would otherwise win, which made the button 30px and
+   the row 10px taller than the one it replaces. */
+.tb-label > .tb-viewing-back {
+  margin-left: auto;
+  align-self: center;
+  padding: 3px 10px;
+  font-size: 12px;
+}
+.tb-viewing-back .x {
+  margin-right: 4px;
+  font-weight: 600;
+}
 
-/* This step's real servers, beside the drawing they redraw. The bench only
-   gets about (viewport - 536px) of width, because the sidebar takes 236 and
-   the inspector 300, and .ws-canvas will not go under 600. So the rail sits
-   to the right of the drawing only from 1500px up; below that the row stays
-   a column and the rail follows the drawing. */
+/* This step's real servers, under the drawing they redraw — at every width.
+   The rail used to sit beside the drawing from 1500px up, which spent the
+   width earned at 1500 on a 280px column and pinned .ws-canvas at its 600px
+   floor, so the picture rendered at about half its design size. Below the
+   drawing the cards flow into as many columns as fit, and the drawing gets
+   the whole bench. Picking is done by the colour tiles above the drawing
+   (.ex-tile); these cards are the full reference. */
 .tb-rail {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 8px;
   min-width: 0;
-  align-content: start;
+  align-items: start;
+}
+.tb-rail > .eyebrow,
+.tb-rail > .tb-note,
+.tb-rail > .tb-rail-back {
+  grid-column: 1 / -1;
 }
 .tb-rail .tb-note {
   margin: 0 0 2px;
 }
 .tb-rail-back {
-  align-self: start;
+  /* It spans the rail grid, so the inline axis is justify-self; align-self
+     is the block axis and left it stretched the full 921px. */
+  justify-self: start;
   margin-top: 2px;
-}
-@media (min-width: 1500px) {
-  .tb-maprow {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 280px;
-    align-items: start;
-  }
-  .tb-maprow > .story-card {
-    grid-column: 1 / -1;
-  }
-  .tb-maprow > .tb-mapcol {
-    grid-column: 1;
-  }
-  .tb-maprow > .tb-rail {
-    grid-column: 2;
-    position: sticky;
-    top: 0;
-    max-height: calc(100dvh - 160px);
-    overflow-y: auto;
-  }
 }
 
 /* Front door */
@@ -2601,6 +2614,38 @@ textarea.console-text {
   stroke: var(--bd);
   stroke-width: 1.5;
   stroke-dasharray: 4 4;
+}
+/* Picking a specimen redraws the whole building at once. Fading the slots
+   and the neighbours between lit and dark over a quarter second makes the
+   swap read as a comparison - Compute and Sequence going out while Act
+   comes up - instead of a page change. The slot groups are keyed by module
+   id, so Foldkit patches the same nodes and the transition has something to
+   run on.
+   This is every canvas, not only the bench remap: the atlas, the library
+   stage and a pasted list fade the same way, and so does a call lighting
+   its slot. stroke-width is left out on purpose - .ws-slot.working animates
+   it on a loop, and selection and keyboard focus are drawn with it, so both
+   of those stay instant. */
+.ws-slot-box,
+.ws-slot .ws-ico,
+.ws-slot .ws-name,
+.ws-nb circle,
+.ws-nb .ws-ico,
+.ws-nb .ws-name {
+  transition:
+    fill 250ms ease,
+    stroke 250ms ease,
+    opacity 250ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-slot-box,
+  .ws-slot .ws-ico,
+  .ws-slot .ws-name,
+  .ws-nb circle,
+  .ws-nb .ws-ico,
+  .ws-nb .ws-name {
+    transition: none;
+  }
 }
 .ws-name {
   font: 500 12px var(--sans);
@@ -2869,34 +2914,6 @@ button.ws-chip {
   height: 26px;
 }
 
-/* In dark mode the ink is light, so the story card keeps a deep violet ground. */
-@media (prefers-color-scheme: dark) {
-  .story-card {
-    background: #2c2650;
-    color: #f1effa;
-  }
-  .story-card .btn.ghost {
-    color: #f1effa;
-    border-color: rgba(241, 239, 250, 0.35);
-  }
-  .story-card .btn:not(.ghost) {
-    background: #f1effa;
-    color: #2c2650;
-  }
-  .story-dots .dot {
-    background: rgba(241, 239, 250, 0.25);
-  }
-  .story-dots .dot.done {
-    background: rgba(241, 239, 250, 0.6);
-  }
-  .story-do {
-    color: rgba(241, 239, 250, 0.85);
-  }
-  .story-do .fold summary {
-    color: rgba(241, 239, 250, 0.7);
-  }
-}
-
 /* UI PASS: the route navigation */
 .nav {
   display: flex;
@@ -3096,6 +3113,24 @@ button.ws-chip {
 .ws-notes {
   padding: 8px 12px;
   font-size: 12.5px;
+}
+/* Closed, the count straddles the canvas frame's bottom edge as a pill, so
+   the most honest line on the page sits on the drawing it qualifies rather
+   than below the chips. Open, the negative margin goes and the list drops
+   into the flow with the whole column to use. .landing-art still hides the
+   whole thing, as it did when this lived at the end of the section. */
+.mcpmap > .ws-notes {
+  max-width: 100%;
+}
+.mcpmap > .ws-notes:not([open]) {
+  align-self: flex-start;
+  margin: -14px 0 0 16px;
+  padding: 3px 12px 3px 9px;
+  border: 1px solid color-mix(in srgb, var(--amber) 40%, var(--bd));
+  border-left: 3px solid var(--amber);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--amber) 9%, var(--bg));
+  box-shadow: var(--lift);
 }
 
 /* Bend, reset and host on one row */
@@ -3397,23 +3432,6 @@ button.ws-chip {
   outline: 4px solid var(--kc, var(--phone));
   outline-offset: 3px;
 }
-.lib-card.ex-flash,
-.lib-mini.ex-flash {
-  animation: ex-flash 1.6s steps(4) 1;
-}
-@keyframes ex-flash {
-  0%,
-  50% {
-    outline: 4px solid var(--kc, var(--phone));
-    outline-offset: 4px;
-  }
-  25%,
-  75%,
-  100% {
-    outline: 4px solid transparent;
-    outline-offset: 4px;
-  }
-}
 .lib-top {
   display: flex;
   justify-content: space-between;
@@ -3710,9 +3728,31 @@ button.ws-chip {
 .lib-mini:hover {
   border-color: color-mix(in srgb, var(--pri) 55%, var(--bd));
 }
+/* A thin border was too quiet for "this card is what the whole drawing is
+   showing". The ring matches the one the colour tiles take, and the unpicked
+   cards step back the same way the unpicked tiles do. */
 .lib-mini.picked {
   border-color: var(--pri);
-  box-shadow: 0 0 0 2px var(--prisub);
+  box-shadow:
+    0 0 0 3px var(--prisub),
+    var(--lift);
+}
+.lib-mini.picked .lib-kind {
+  background: var(--kc, var(--fg2));
+  color: var(--bg);
+}
+.tb-rail:has(.lib-mini.picked) .lib-mini:not(.picked),
+.lib-minis:has(.lib-mini.picked) .lib-mini:not(.picked) {
+  opacity: 0.62;
+}
+/* :focus-visible as well as :hover. A dimmed card is still a button, and a
+   keyboard user tabbing the rail would otherwise be reading secondary text
+   at 0.62 on the control they are standing on. */
+.tb-rail:has(.lib-mini.picked) .lib-mini:not(.picked):hover,
+.tb-rail:has(.lib-mini.picked) .lib-mini:not(.picked):focus-visible,
+.lib-minis:has(.lib-mini.picked) .lib-mini:not(.picked):hover,
+.lib-minis:has(.lib-mini.picked) .lib-mini:not(.picked):focus-visible {
+  opacity: 1;
 }
 .lib-mini-name {
   display: flex;
@@ -4596,11 +4636,41 @@ button.ws-chip {
     -6px 0,
     -12px 6px;
 }
-.ex-tile:hover,
+.ex-tile:hover {
+  filter: brightness(1.08);
+  box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--bg) 40%, transparent);
+}
+/* Focus is its own outline rather than the hover box-shadow: a picked tile
+   overrides that shadow with its ring, which left keyboard focus invisible
+   on exactly the tile you had just chosen. */
 .ex-tile:focus-visible {
   filter: brightness(1.08);
-  outline: none;
-  box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--bg) 40%, transparent);
+  outline: 3px solid var(--bg);
+  outline-offset: -8px;
+}
+/* The tiles are the picker for the drawing below them, so one of them can be
+   on. The picked tile keeps its colour and takes a ring; the rest step back,
+   which is what says "the drawing is showing this one". Tapping it again
+   puts the step's own server back, so the label says what the state is. */
+.ex-tile.picked {
+  box-shadow: inset 0 0 0 3px var(--bg);
+}
+.ex-tile.picked:hover {
+  box-shadow:
+    inset 0 0 0 3px var(--bg),
+    inset 0 -7px 0 color-mix(in srgb, var(--bg) 40%, transparent);
+}
+.ex-tile.picked .ex-kind {
+  opacity: 1;
+}
+.ex-tile.picked .ex-kind::after {
+  content: ' · drawn';
+}
+.ex-tiles:has(.ex-tile.picked) .ex-tile:not(.picked) {
+  filter: saturate(0.4) brightness(0.85);
+}
+.ex-tiles:has(.ex-tile.picked) .ex-tile:not(.picked):hover {
+  filter: saturate(0.8) brightness(1);
 }
 .ex-kind {
   font: 600 10.5px/1 var(--mono, monospace);
@@ -4684,8 +4754,17 @@ button.ws-chip {
 .crit-mini.is-me {
   box-shadow: inset 0 0 0 3px var(--ink);
 }
-.crit-mini.is-me span {
+.crit-mini.is-me span,
+.crit-mini.picked span {
   opacity: 1;
+}
+/* Same state the tiles show: this one is the drawing, and tapping it again
+   puts the step's own server back. */
+.crit-mini.picked {
+  box-shadow: inset 0 0 0 3px var(--bg);
+}
+.crit-mini.picked span::after {
+  content: ' · drawn';
 }
 .terrain-block {
   --dissolve-a: 0px;
