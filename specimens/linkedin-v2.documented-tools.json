@@ -1,0 +1,101 @@
+{
+  "_evidence": "Documentation-derived workshop fixture. Names are LinkedIn V2 connector operation IDs. MCP wire names, annotations, exact schema and per-call approval are unobserved. Source: https://learn.microsoft.com/en-us/connectors/linkedinv2/",
+  "tools": [
+    {
+      "name": "ListCompaniesV3",
+      "description": "List companies administered by the connected LinkedIn member.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "PostUpdateV2",
+      "description": "Publish an article link as the connected LinkedIn member.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "commentary": {
+            "type": "string",
+            "description": "Text to accompany the shared article."
+          },
+          "visibility": {
+            "type": "string",
+            "description": "Audience for this post."
+          },
+          "source": {
+            "type": "string",
+            "description": "Article URL."
+          },
+          "title": {
+            "type": "string",
+            "description": "Article title override."
+          },
+          "description": {
+            "type": "string",
+            "description": "Article description override."
+          },
+          "thumbnail": {
+            "type": "string",
+            "description": "Article thumbnail URL."
+          },
+          "isReshareDisabledByAuthor": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "commentary",
+          "visibility",
+          "source"
+        ]
+      }
+    },
+    {
+      "name": "PostCompanyUpdateV2",
+      "description": "Publish an article link as the selected company.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "author": {
+            "type": "string",
+            "description": "Company on whose behalf the member posts."
+          },
+          "commentary": {
+            "type": "string",
+            "description": "Text to accompany the shared article."
+          },
+          "visibility": {
+            "type": "string",
+            "description": "Audience for this post."
+          },
+          "source": {
+            "type": "string",
+            "description": "Article URL."
+          },
+          "title": {
+            "type": "string",
+            "description": "Article title override."
+          },
+          "description": {
+            "type": "string",
+            "description": "Article description override."
+          },
+          "thumbnail": {
+            "type": "string",
+            "description": "Article thumbnail URL."
+          },
+          "isReshareDisabledByAuthor": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "author",
+          "commentary",
+          "visibility",
+          "source"
+        ]
+      }
+    }
+  ]
+}
