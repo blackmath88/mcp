@@ -32,7 +32,12 @@ import {
   placeOfSlot,
   slotIcons,
 } from './icons.ts'
-import { introView, storyCardView } from './intro.ts'
+import {
+  introView,
+  noticeView,
+  stepNavView,
+  tryThisView,
+} from './intro.ts'
 import { landingView } from './landing.ts'
 import { lensTabView } from './lens-view.ts'
 import {
@@ -399,6 +404,10 @@ const titlebarView = (model: Model, h: H): Html =>
                   ),
                 ],
       ),
+      // Only on a bench: the route position and the way on belong to the
+      // step you are standing in. On the front door, the atlas and the
+      // library there is no current step to be back or next from.
+      model.screen === 'bench' ? stepNavView(model, h) : h.empty,
       h.span(
         [h.Class('simtag')],
         [
@@ -910,12 +919,12 @@ const workbenchView = (model: Model, h: H): Html =>
         onSome: specimen =>
           specimenView(specimen, stationTitle(model.station), h),
       }),
-      examplesRowView(model.station, h),
+      examplesRowView(model, h),
       toolbenchView(
         model,
         {
-          story: storyCardView(model, h),
           controls: benchToolsView(model, h),
+          tryThis: tryThisView(model, h),
           material: benchView(model, h),
           result:
             model.station === 'code-mode' &&
@@ -929,6 +938,7 @@ const workbenchView = (model: Model, h: H): Html =>
                 )
               : resultView(model, h),
           happened: happenedView(model, h),
+          notice: noticeView(model, h),
           stays: staysView(model, h),
         },
         h,

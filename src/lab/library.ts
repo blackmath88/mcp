@@ -26,7 +26,7 @@ import {
 import { noteCount, noteFor } from './module-notes.ts'
 import { Message } from './message.ts'
 import type { Model, Station } from './model.ts'
-import { stationNames } from './names.ts'
+import { serverNames, stationNames } from './names.ts'
 import { route, stepNumber } from './story.ts'
 
 type H = HtmlBuilder<Message>
@@ -240,10 +240,17 @@ const tilesFor = (station: Station): ReadonlyArray<Tile> => [
   ),
 ]
 
-// Near the top of every step: the real servers of this step as solid colour
-// tiles. Their tops are the critters' ground; a tap scrolls to the full card.
-export const examplesRowView = (station: Station, h: H): Html =>
-  Array.match(tilesFor(station), {
+// Near the top of every step, directly above the drawing: the real servers
+// of this step as solid colour tiles. Their tops are the critters' ground.
+//
+// A tile used to scroll down to that server's card, which you then had to
+// click to redraw the picture — three clicks and two jumps away from the
+// drawing, which changed off-screen. The tile picks the server itself now,
+// and the cards below the drawing are the reference. Tapping the picked
+// tile again puts this step's own server back.
+export const examplesRowView = (model: Model, h: H): Html => {
+  const station = model.station
+  return Array.match(tilesFor(station), {
     onEmpty: () => h.empty,
     onNonEmpty: tiles =>
       h.section(
@@ -256,36 +263,51 @@ export const examplesRowView = (station: Station, h: H): Html =>
           h.div(
             [
               h.Class('ex-tiles'),
+              h.Role('group'),
+              h.AriaLabel('Draw one of these servers instead'),
               h.DataAttribute('perch', '3'),
               h.DataAttribute('perch-steps', ''),
             ],
-            Array.map(tiles, tile =>
-              h.keyed('button')(
+            Array.map(tiles, tile => {
+              const isPicked = Option.contains(model.maybeExample, tile.id)
+              return h.keyed('button')(
                 tile.id,
                 [
                   h.Type('button'),
-                  h.Class(`ex-tile kind-${tile.kind}`),
-                  h.DataAttribute('ex-target', tile.id),
+                  h.Class(`ex-tile kind-${tile.kind}${isPicked ? ' picked' : ''}`),
+                  h.AriaPressed(isPicked ? 'true' : 'false'),
+                  h.AriaLabel(
+                    isPicked
+                      ? `${tile.name}, ${tile.label}. Drawn now. Put ${serverNames[station]} back.`
+                      : `${tile.name}, ${tile.label}. Draw it in the workshop.`,
+                  ),
+                  h.DataAttribute('ex-id', tile.id),
                   h.DataAttribute('ex-kind', tile.label),
                   h.DataAttribute('ex-name', tile.name),
+                  h.OnClick(
+                    isPicked
+                      ? Message.ClearedExample()
+                      : Message.SelectedExample({ id: tile.id }),
+                  ),
                 ],
                 [
                   h.span([h.Class('ex-kind')], [tile.label]),
                   h.b([h.Class('ex-name')], [tile.name]),
                 ],
-              ),
-            ),
+              )
+            }),
           ),
           h.p(
             [h.Class('ex-caption')],
             [
               h.b([], ['Out in the world']),
-              ' · real servers like this step. Tap one for its card further down, or tap a critter.',
+              ' · real servers like this step. Tap one and the drawing below becomes that server, as its own page describes it.',
             ],
           ),
         ],
       ),
   })
+}
 
 // A thin row of pixel squares in the slot colours. Ornament only: it sits
 // above or below text, never behind it.
@@ -601,6 +623,36 @@ const railStationView = (
 export const pickedEntryHere = (model: Model): Option.Option<Entry> =>
   Option.filter(pickedEntry(model), entry => entry.station === model.station)
 
+// Picking a specimen redraws the whole building, and a redrawn building
+// looks like the same page. The canvas label carries the way back, in the
+// row that already names what is drawn: no new row, so the drawing does not
+// move down at the moment it is swapped. The tint on the label and on the
+// canvas frame (.tb-mapcol.viewing) says the same thing without words.
+//
+// The accessible name opens with the visible text and then says what the
+// click actually does. It has to open with it: WCAG 2.5.3 wants the visible
+// label inside the accessible name, or someone driving the page by voice
+// can read the button and still not be able to say its name.
+export const viewingBackView = (
+  entry: Entry,
+  station: Station,
+  h: H,
+): Html =>
+  h.button(
+    [
+      h.Type('button'),
+      h.Class('pop-btn plain tb-viewing-back'),
+      h.AriaLabel(
+        `Back to the ${serverNames[station]}. Stops drawing ${entry.name} and puts this step's own server back.`,
+      ),
+      h.OnClick(Message.ClearedExample()),
+    ],
+    [
+      h.span([h.Class('x'), h.AriaHidden(true)], ['\u00d7']),
+      `Back to the ${serverNames[station]}`,
+    ],
+  )
+
 export const exampleMapOf = (
   entry: Entry,
   openModule: Option.Option<string> = Option.none(),
@@ -676,7 +728,12 @@ export const moduleNoteOf = (
   }
 }
 
-// This step's real servers, as a rail beside the drawing.
+// This step's real servers, under the drawing they redraw: the full cards,
+// with evidence and notes. The colour tiles above the drawing are the
+// picker; these are the reference. Which is why the note under the eyebrow
+// no longer says "pick one and the drawing becomes that server" — the tile
+// strip says that, directly above the drawing it is talking about, and the
+// instruction belongs beside the control that carries it.
 export const exampleRailView = (model: Model, h: H): Html =>
   Array.match(entriesFor(model.station), {
     onEmpty: () => h.empty,
@@ -688,7 +745,7 @@ export const exampleRailView = (model: Model, h: H): Html =>
           h.p(
             [h.Class('tb-note')],
             [
-              'Real servers like this step. Pick one and the drawing becomes that server, as its own page describes it.',
+              'The same servers in full: who made them, what they say they do, and what that rests on. A card draws its server too.',
             ],
           ),
           ...Array.map(found, entry =>

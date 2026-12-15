@@ -23,31 +23,62 @@ export const scrollToTopOnNavigation = (root: Document): void => {
   })
 }
 
-// NOTE: Picking a server in the library draws it in the canvas above the
-// rail. Above this width the canvas is sticky beside the rail and already on
-// screen; below it the two stack and the canvas can be far above the card
-// that was tapped, so bring it back. Keep this in step with the .lib-stage
-// breakpoint in styles.css.
-const STACKED = '(max-width: 1300px)'
+// NOTE: Picking a server draws it in the canvas, which is above whatever you
+// clicked. On the library page the canvas is the sticky .lib-canvas-col; on a
+// bench it is .tb-mapcol, with the colour tiles above it and the full cards
+// below. Without this the drawing redraws off-screen and the click looks like
+// it did nothing.
+//
+// One rule: scroll only when the top of the drawing is not usefully on
+// screen — off the top, or so near the bottom edge (within HEADROOM) that
+// almost none of it would be visible.
+//
+// That covers all three cases without a breakpoint. On the library page the
+// canvas is sticky beside the rail on a wide screen, so it is already in
+// view and nothing moves — scrolling a stuck element to 'start' would throw
+// away the reader's place in the rail. On a bench the cards sit below the
+// drawing, so picking from one scrolls back up to it. The tiles sit just
+// above the drawing, so picking from one normally moves nothing, which
+// keeps the tiles you are comparing on screen.
+//
+// 'nearest' is no help here: the canvas is taller than the window, so it
+// aligns to the top either way.
+const PICKERS = '.lib-mini, .ex-tile'
+
+const HEADROOM = 160
+
+const isTopInView = (canvas: Element): boolean => {
+  const { top } = canvas.getBoundingClientRect()
+  return top >= 0 && top <= window.innerHeight - HEADROOM
+}
 
 export const scrollToCanvasOnPick = (root: Document): void => {
   root.addEventListener('click', event => {
-    if (
-      !(event.target instanceof Element) ||
-      event.target.closest('.lib-mini') === null ||
-      !window.matchMedia(STACKED).matches
-    ) {
+    if (!(event.target instanceof Element)) {
       return
     }
-    const canvas = root.querySelector('.lib-canvas-col')
+    const picker = event.target.closest(PICKERS)
+    if (picker === null) {
+      return
+    }
+    const canvas = root.querySelector('.lib-canvas-col, .tb-mapcol')
     if (canvas === null) {
       return
     }
-    requestAnimationFrame(() => {
-      canvas.scrollIntoView({ block: 'start' })
-    })
+    if (!isTopInView(canvas)) {
+      requestAnimationFrame(() => {
+        canvas.scrollIntoView({ block: 'start' })
+      })
+    }
   })
 }
+
+// NOTE: no flash on the card that matches the tile. Picking rewrites that
+// card's class string, so a class added imperatively here is stripped by the
+// next render and can reappear later when the removal timer fires against a
+// node the renderer has replaced — measured, not guessed. It is not needed
+// either: picking puts 'picked' on both the tile and its card, so the two
+// are already tied together by the state the renderer owns.
 
 // NOTE: A slot's note is pinned to the slot, inside the canvas, and the
 // canvas is wider than a phone. Without this the note opens off to the

@@ -740,13 +740,22 @@ describe('the story: what is MCP, then the route in order', () => {
       expect(text('What is MCP?')).toExist(),
       expect(text('The route: up the ladder, one slot at a time')).toExist(),
       expect(text('9 · A physical action')).toExist(),
+      // The route position and Back/Next are the bench's, not the front
+      // door's: there is no current step to be next from here.
+      expect(text('01 / 16')).not.toExist(),
       click(role('button', { name: 'Start at step 01 · Fetch a page' })),
       Command.resolve(EnterDomain, Message.FailedEnterDomain()),
-      expect(text('Step 01 of 16 · 1 · A read')).toExist(),
-      expect(text(/hands back a page/)).toExist(),
+      expect(text('01 / 16')).toExist(),
+      // The step's instruction sits with the controls it names, not in a
+      // banner above the drawing, and the notice it pays off with waits
+      // until there is a run to notice it on.
+      expect(
+        text(/Then bend it to .First URL only. and click it again/),
+      ).toExist(),
+      expect(text('What to notice')).not.toExist(),
       click(role('button', { name: 'Next: Filesystem' })),
       Command.resolve(EnterDomain, Message.FailedEnterDomain()),
-      expect(text('Step 02 of 16 · 1 · A read')).toExist(),
+      expect(text('02 / 16')).toExist(),
     )
   })
 })
@@ -771,11 +780,11 @@ describe('what is MCP, told in five scenes', () => {
 })
 
 describe('the map and the new rungs', () => {
-  test('a bench draws its tool list on the fixed map and the story sits above it', () => {
+  test('a bench draws its tool list on the fixed map, under the route position', () => {
     scene(
       { update, view },
       given({ ...initialModel, station: 'arm' }),
-      expect(text('Step 11 of 16 · 9 · A physical action')).toExist(),
+      expect(text('11 / 16')).toExist(),
       expect(text('What the Crane server hands the AI')).toExist(),
       expect(text('crane at the dock (simulated)')).toExist(),
       expect(text('nothing checks')).toExist(),
@@ -903,9 +912,17 @@ describe('out in the world', () => {
       expect(text('What Firecrawl MCP says it does')).toExist(),
       expect(text('What the Fetch server hands the AI')).not.toExist(),
       expect(text(/its tools\/list answer, drawn as a workshop/)).not.toExist(),
+      // The way back is in the canvas's own label now, not only at the
+      // bottom of the rail a screen below it.
+      expect(
+        role('button', { name: /^Back to the Fetch server\. Stops drawing Firecrawl MCP\b/ }),
+      ).toExist(),
       click(role('button', { name: 'Back to this step’s server' })),
       expect(role('group', { name: 'The workshop of the Fetch server' })).toExist(),
       expect(text('What the Fetch server hands the AI')).toExist(),
+      expect(
+        role('button', { name: /^Back to the Fetch server\. Stops drawing Firecrawl MCP\b/ }),
+      ).not.toExist(),
     )
   })
 

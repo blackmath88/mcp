@@ -1,4 +1,4 @@
-import { Array } from 'effect'
+import { Array, Option } from 'effect'
 import { type Html, type HtmlBuilder } from 'foldkit/html'
 
 import { catalogue } from '../domain/capabilities.ts'
@@ -15,6 +15,7 @@ import {
   stepOf,
 } from './story.ts'
 import { tellView } from './tell.ts'
+import { finishedRecord } from './update.ts'
 
 type H = HtmlBuilder<Message>
 
@@ -115,81 +116,93 @@ export const introView = (model: Model, h: H): Html =>
     ],
   )
 
-// The story card on each bench.
-export const storyCardView = (model: Model, h: H): Html => {
+// The story card used to be one dark block above the drawing: step counter,
+// dots, Back/Next, the idea, Try this and What to notice, all stacked between
+// the question and the picture. It is split up now. The counter and the
+// nav go to the titlebar, where they stay in view; Try this sits with the
+// controls it names; What to notice waits until there is a run to notice it
+// on. The idea line is gone: the specimen's own question says it better and
+// says it first.
+
+// In the titlebar: where you are on the route, and the way on.
+export const stepNavView = (model: Model, h: H): Html => {
   const index = stepOf(model.station)
   const step = route[index]
   if (step === undefined) {
     return h.empty
   }
   const next = route[index + 1]
-  return h.section(
+  const where = `Step ${String(index + 1).padStart(2, '0')} of ${route.length} · ${stageNames[step.module]}`
+  return h.div(
+    [h.Class('story-nav'), h.Role('group'), h.AriaLabel(where)],
     [
-      h.Class('story-card'),
-      h.AriaLabel(`Step ${index + 1} of ${route.length}`),
-    ],
-    [
-      h.div(
-        [h.Class('story-top')],
+      // The titlebar is only as wide as the bench — 936px inside the
+      // padding at 1512 — and "Next: A tool that moves something" is a wide
+      // button, so there is no room for a row of dots as well. The sidebar
+      // is the progress indicator: it lists all sixteen steps with this one
+      // marked, and it never scrolls away. So this is just the counter, kept
+      // short because the crumb beside it already names the step and the
+      // sidebar already names the stage. The long form stays on the group
+      // and on the tooltip.
+      h.span(
+        [h.Class('story-step'), h.Title(where)],
+        [`${String(index + 1).padStart(2, '0')} / ${route.length}`],
+      ),
+      h.button(
         [
-          h.span(
-            [h.Class('story-step')],
-            [
-              `Step ${String(index + 1).padStart(2, '0')} of ${route.length} · ${stageNames[step.module]}`,
-            ],
-          ),
-          h.div(
-            [h.Class('story-dots'), h.AriaHidden(true)],
-            Array.map(route, (_, dot) =>
-              h.span(
-                [
-                  h.Class(
-                    `dot ${dot < index ? 'done' : dot === index ? 'now' : ''}`,
-                  ),
-                ],
-                [],
-              ),
-            ),
-          ),
-          h.div(
-            [h.Class('story-nav')],
-            [
-              h.button(
-                [
-                  h.Type('button'),
-                  h.Class('btn ghost small'),
-                  h.Disabled(index === 0),
-                  h.OnClick(Message.ClickedRouteStep({ direction: 'back' })),
-                ],
-                ['Back'],
-              ),
-              h.button(
-                [
-                  h.Type('button'),
-                  h.Class('btn small'),
-                  h.Disabled(next === undefined),
-                  h.OnClick(Message.ClickedRouteStep({ direction: 'next' })),
-                ],
-                [
-                  next === undefined
-                    ? 'End of the route'
-                    : `Next: ${stationNames[next.station]}`,
-                ],
-              ),
-            ],
-          ),
+          h.Type('button'),
+          h.Class('btn ghost small'),
+          h.Disabled(index === 0),
+          h.OnClick(Message.ClickedRouteStep({ direction: 'back' })),
+        ],
+        ['Back'],
+      ),
+      h.button(
+        [
+          h.Type('button'),
+          h.Class('btn small'),
+          h.Disabled(next === undefined),
+          h.OnClick(Message.ClickedRouteStep({ direction: 'next' })),
+        ],
+        [
+          next === undefined
+            ? 'End of the route'
+            : `Next: ${stationNames[next.station]}`,
         ],
       ),
-      h.p([h.Class('story-idea')], [step.idea]),
-      h.div(
-        [h.Class('story-do')],
-        [
-          h.p([], [h.b([], ['Try this: ']), step.tryThis]),
-          h.details(
-            [h.Class('fold')],
-            [h.summary([], ['What to notice']), h.p([], [step.notice])],
-          ),
-        ],
+    ],
+  )
+}
+
+// Last in the controls row, on its own line under the bend buttons: the one
+// thing to do here, within a glance of the buttons that do it.
+export const tryThisView = (model: Model, h: H): Html => {
+  const step = route[stepOf(model.station)]
+  return step === undefined
+    ? h.empty
+    : h.p(
+        [h.Class('tb-tryline')],
+        [h.b([], ['Try this: ']), step.tryThis],
+      )
+}
+
+// In the tray, once something has run: the payoff. Before a run it would be
+// the answer printed above the question, so it is not rendered at all. What
+// it describes is the run that Try this asks for, which is not necessarily
+// the run that just happened, so it says which one it means.
+export const noticeView = (model: Model, h: H): Html => {
+  const step = route[stepOf(model.station)]
+  if (step === undefined || Option.isNone(finishedRecord(model.run))) {
+    return h.empty
+  }
+  return h.details(
+    [h.Class('fold tb-notice')],
+    [
+      h.summary([], ['What to notice']),
+      h.p([], [step.notice]),
+      h.p(
+        [h.Class('tb-note')],
+        [`Written for the run in Try this: ${step.tryThis}`],
       ),
     ],
   )

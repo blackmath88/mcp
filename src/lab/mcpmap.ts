@@ -816,6 +816,11 @@ const chipsView = (input: MapInput, h: H): Html =>
       ),
   })
 
+// The caveats belong to the drawing, not to the page under it. Closed, the
+// badge straddles the canvas frame's bottom edge, so the count sits on the
+// picture it is about; open, it drops back into the flow and the list has
+// the whole column. Hence its place here, between the canvas and the chips,
+// rather than last in the section.
 const notesView = (input: MapInput, h: H): Html =>
   Array.match(input.scene.notes, {
     onEmpty: () => h.empty,
@@ -870,6 +875,7 @@ export const mcpMapView = (
             [canvasView(input, h, note, isFull), aside],
           )
         : canvasView(input, h, note, isFull),
+      notesView(input, h),
       h.div(
         [h.Class('ws-under')],
         [
@@ -936,7 +942,6 @@ export const mcpMapView = (
           ),
         ],
       ),
-      notesView(input, h),
     ],
   )
 
