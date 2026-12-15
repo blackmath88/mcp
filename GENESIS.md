@@ -20,7 +20,7 @@ The lab also kept a rule about itself: say where the picture simplifies, label w
 
 ## Where it leads
 
-This repository is a sibling and predecessor of my private Alchemy learning lab. That lab's explainer grew out of this one, and it keeps the habit of separating a simulated change from a real operation. FIREBRINGER, a private study of coding missions, also uses MCP, though I have not built it on this lab. Closer to home, the [README](README.md) holds a 2 December research note from a podcast lead about an MCP gateway. I could not retrieve the discussion, so it stays a lead and not a source.
+This repository is a sibling and predecessor of my private Alchemy learning lab. That lab's explainer grew out of this one, and it keeps the habit of separating a simulated change from a real operation. FIREBRINGER, a private study of coding missions, also uses MCP, though it is not built on this lab. Closer to home, the [README](README.md) records a 2 December lead from a podcast about an MCP gateway. It is unverified, so it stays a lead and not a source.
 
 The question I do not think a drawing can settle: when a tool list is honest about what is behind it, who still has to read it, and who decides what the AI may do with it?
 
