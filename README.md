@@ -2,6 +2,8 @@
 
 **The AI only sees a list of tools. Open the workshop behind it.**
 
+[What is behind the list?](GENESIS.md) · how a conversation about tool lists became a lab.
+
 An interactive lab for the [Model Context Protocol](https://modelcontextprotocol.io): what an AI app is actually handed when it connects to an MCP server, and what each tool on that list really reaches. Runs entirely in your browser.
 
 **[Open the lab → mcp-lab.bridge-work.ai](https://mcp-lab.bridge-work.ai/)** · [In the bridge·work Lab](https://bridge-work.ai/lab/tool/mcp-lab/) · MIT licensed
